@@ -1,4 +1,22 @@
 import java.util.*;
+/*
+What is the composite pattern???
+
+Here we store the references of other objects and call them accordinlgy. 
+For ecample: Employee keep the reference of all persons, 
+Management keeps the reference of all Persons it is associated with.
+
+Why is this the Composite pattern?
+We have two types of objects implementing the same interface:
+Type	Classes
+Leaf specifications	NameFilter, ExtensionFilter, SizeFilter
+Composite specifications	AndFilter, OrFilter, NotFilter
+
+A composite filter can contain either individual filters or other composite filters. The caller treats them all uniformly.
+*/
+
+
+
 
 interface Person{
     public void spreadMsg(String msg);
