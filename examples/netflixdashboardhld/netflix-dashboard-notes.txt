@@ -1,0 +1,39 @@
+
+
+mvn archetype:generate \
+  -DgroupId=com.netflix.analytics \
+  -DartifactId=netflix-analytics \
+  -DarchetypeArtifactId=maven-archetype-quickstart \
+  -DarchetypeVersion=1.5 \
+  -DinteractiveMode=false
+
+
+
+### database setup.
+CREATE DATABASE netflix_analytics;
+
+CREATE TABLE view_metrics (
+    content_id VARCHAR(100) NOT NULL,
+    country VARCHAR(10) NOT NULL,
+    hour_bucket TIMESTAMPTZ NOT NULL,
+    partition_id INTEGER NOT NULL,
+    view_count BIGINT NOT NULL DEFAULT 0,
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+
+    PRIMARY KEY (
+        content_id,
+        country,
+        hour_bucket,
+        partition_id
+    )
+ );
+
+
+-- download dependencies
+mvn clean compile
+
+
+export DB_PASSWORD='postgres'
+
+export DB_URL='jdbc:postgresql://localhost:15432/netflix_analytics'
+
