@@ -10,5 +10,6 @@
 /Users/ft/Desktop/Test Projects/System Design/system-design/examples/netflixdashboardhld/netflix-analytics/src/main/java/com/netflix/analytics/model/FlushBatch.java
 /Users/ft/Desktop/Test Projects/System Design/system-design/examples/netflixdashboardhld/netflix-analytics/src/main/java/com/netflix/analytics/model/ViewEvent.java
 /Users/ft/Desktop/Test Projects/System Design/system-design/examples/netflixdashboardhld/netflix-analytics/src/main/java/com/netflix/analytics/producer/ViewEventProducer.java
+/Users/ft/Desktop/Test Projects/System Design/system-design/examples/netflixdashboardhld/netflix-analytics/src/main/java/com/netflix/analytics/repository/OffsetRepository.java
 /Users/ft/Desktop/Test Projects/System Design/system-design/examples/netflixdashboardhld/netflix-analytics/src/main/java/com/netflix/analytics/repository/ViewCountRepository.java
 /Users/ft/Desktop/Test Projects/System Design/system-design/examples/netflixdashboardhld/netflix-analytics/src/main/java/com/netflix/analytics/worker/FlushWorker.java

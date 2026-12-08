@@ -148,3 +148,42 @@ CREATE TABLE consumer_checkpoints (
     )
 );
 
+
+kafka-topics \
+  --bootstrap-server localhost:9092 \
+  --create \
+  --if-not-exists \
+  --topic view-events-durable \
+  --partitions 6 \
+  --replication-factor 1
+
+
+-- after running producer, check metrics and checkpoint(offset) values.
+SELECT
+    content_id,
+    SUM(view_count) AS views
+FROM view_metrics
+WHERE content_id LIKE 'durable_movie_%'
+GROUP BY content_id
+ORDER BY content_id;
+
+
+SELECT *
+FROM consumer_checkpoints
+WHERE consumer_group = 'durable-view-service'
+ORDER BY partition_id;
+
+-- Crash before commit
+mvn -q compile exec:java \
+  -Dexec.mainClass="com.netflix.analytics.consumer.BufferedViewEventConsumer" \
+  -Dcrash.point=AFTER_DB_COMMIT
+
+
+
+
+
+ALTER TABLE view_metrics
+ADD COLUMN last_processed_offset BIGINT
+NOT NULL DEFAULT -1;
+
+

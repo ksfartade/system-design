@@ -59,9 +59,15 @@ public class FlushWorker implements Runnable {
         try {
             long start = System.currentTimeMillis();
 
-            repository.flushBatch(
-                    pendingBatch,
-                    failOnce.getAndSet(false)
+            // repository.flushBatch(
+            //         pendingBatch,
+            //         failOnce.getAndSet(false)
+            // );
+
+            repository.flushDurably(
+                pendingBatch,
+                "durable-view-service",
+                failOnce.getAndSet(false)
             );
 
             System.out.printf(

@@ -7,6 +7,7 @@ import java.util.Map;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.OffsetDateTime;
 import org.apache.kafka.common.TopicPartition;
@@ -74,7 +75,200 @@ public class ViewCountRepository {
         }
     }
 
+
+    private void crashAt(String point) {
+
+        if (point.equals(
+                System.getProperty("crash.point"))) {
     
+            System.out.println(
+                    "[SIMULATED CRASH] " + point
+            );
+    
+            Runtime.getRuntime().halt(1);
+        }
+    }
+    private void executeDurableTransaction(
+            FlushBatch batch,
+            String consumerGroup,
+            boolean simulateFailure) throws SQLException {
+
+        String lockCheckpointSql = """
+                SELECT next_offset
+                FROM consumer_checkpoints
+                WHERE consumer_group = ?
+                  AND topic = ?
+                  AND partition_id = ?
+                FOR UPDATE
+                """;
+
+        String updateCheckpointSql = """
+                UPDATE consumer_checkpoints
+                SET next_offset = ?,
+                    updated_at = NOW()
+                WHERE consumer_group = ?
+                  AND topic = ?
+                  AND partition_id = ?
+                """;
+
+        try (Connection connection = DatabaseConfig.getConnection()) {
+
+            connection.setAutoCommit(false);
+
+            try (
+                    PreparedStatement checkpointStmt = connection.prepareStatement(
+                            lockCheckpointSql);
+
+                    PreparedStatement metricStmt = connection.prepareStatement(
+                            UPSERT_SQL);
+
+                    PreparedStatement offsetStmt = connection.prepareStatement(
+                            updateCheckpointSql)) {
+
+                Set<Integer> partitionsToApply = new HashSet<>();
+
+                // Consistent lock acquisition order
+                List<TopicPartition> partitions = new ArrayList<>(
+                        batch.nextOffsets().keySet());
+
+                partitions.sort(
+                        Comparator.comparing(TopicPartition::topic)
+                                .thenComparingInt(
+                                        TopicPartition::partition));
+
+                // Step 1: Validate durable checkpoints
+                for (TopicPartition partition : partitions) {
+
+                    checkpointStmt.setString(
+                            1, consumerGroup);
+                    checkpointStmt.setString(
+                            2, partition.topic());
+                    checkpointStmt.setInt(
+                            3, partition.partition());
+
+                    long persistedOffset;
+
+                    try (ResultSet rs = checkpointStmt.executeQuery()) {
+
+                        if (!rs.next()) {
+                            throw new IllegalStateException(
+                                    "Checkpoint missing");
+                        }
+
+                        persistedOffset = rs.getLong(1);
+                    }
+
+                    long firstOffset = batch.firstOffsets().get(partition);
+
+                    long nextOffset = batch.nextOffsets().get(partition);
+
+                    if (persistedOffset >= nextOffset) {
+
+                        System.out.println(
+                                "[REPLAY SKIPPED] " + partition);
+
+                        continue;
+                    }
+
+                    if (persistedOffset > firstOffset) {
+
+                        throw new IllegalStateException(
+                                "Partially overlapping batch: "
+                                        + partition);
+                    }
+
+                    partitionsToApply.add(
+                            partition.partition());
+                }
+
+                // Step 2: Apply only unprocessed increments
+                for (Map.Entry<AggregationKey, Long> entry : batch.counters().entrySet()) {
+
+                    AggregationKey key = entry.getKey();
+
+                    if (!partitionsToApply.contains(
+                            key.partitionId())) {
+                        continue;
+                    }
+
+                    metricStmt.setString(1, key.contentId());
+                    metricStmt.setString(2, key.country());
+                    metricStmt.setObject(3, key.hourBucket());
+                    metricStmt.setInt(4, key.partitionId());
+                    metricStmt.setLong(5, entry.getValue());
+
+                    metricStmt.addBatch();
+                }
+
+                metricStmt.executeBatch();
+
+                // Crash injection point 1
+                crashAt("BEFORE_CHECKPOINT");
+
+                // Step 3: Update partition checkpoints
+                for (TopicPartition partition : partitions) {
+
+                    if (!partitionsToApply.contains(
+                            partition.partition())) {
+                        continue;
+                    }
+
+                    offsetStmt.setLong(
+                            1, batch.nextOffsets().get(partition));
+                    offsetStmt.setString(2, consumerGroup);
+                    offsetStmt.setString(3, partition.topic());
+                    offsetStmt.setInt(4, partition.partition());
+
+                    offsetStmt.addBatch();
+                }
+
+                offsetStmt.executeBatch();
+
+                if (simulateFailure) {
+                    throw new SQLException(
+                            "Simulated failure before commit");
+                }
+
+                // Crash injection point 2
+                crashAt("BEFORE_DB_COMMIT");
+
+                // Step 4: Atomically commit both
+                connection.commit();
+
+            } catch (SQLException | RuntimeException e) {
+
+                try {
+                    connection.rollback();
+                } catch (SQLException rollbackError) {
+                    e.addSuppressed(rollbackError);
+                }
+
+                throw e;
+            }
+
+            // Crash injection point 3
+            crashAt("AFTER_DB_COMMIT");
+        }
+    }
+
+    public void flushDurably(
+            FlushBatch batch,
+            String consumerGroup,
+            boolean simulateFailure) throws SQLException {
+
+        try {
+            executeDurableTransaction(
+                    batch,
+                    consumerGroup,
+                    simulateFailure);
+        } catch (SQLException e) {
+
+            // Safe to retry because the next attempt
+            // checks durable checkpoints again.
+            throw new RetryableFlushException(e);
+        }
+    }
+
     private static final String UPSERT_SQL = """
             INSERT INTO view_metrics (
                 content_id,

@@ -15,6 +15,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicReference;
+import com.netflix.analytics.repository.OffsetRepository;
 
 public class BufferedViewEventConsumer {
 
@@ -25,9 +26,11 @@ public class BufferedViewEventConsumer {
         Properties props = new Properties();
 
         props.put("bootstrap.servers", "localhost:9092");
-        props.put("group.id", "buffered-view-service");
+        // props.put("group.id", "buffered-view-service");
+        props.put("group.id", "durable-view-service");
+        props.put("auto.offset.reset", "none");
         props.put("enable.auto.commit", false);
-        props.put("auto.offset.reset", "earliest");
+        // props.put("auto.offset.reset", "earliest");
         props.put("max.poll.records", 500);
 
         props.put("key.deserializer",
@@ -65,10 +68,56 @@ public class BufferedViewEventConsumer {
 
         try (KafkaConsumer<String, String> consumer = new KafkaConsumer<>(props)) {
 
-            consumer.subscribe(
-                    List.of("view-events-buffered"));
-            System.out.println("BUffered event consumer started....");
+            OffsetRepository offsetRepository = new OffsetRepository();
 
+            System.out.println("BUffered event consumer started....");
+            consumer.subscribe(List.of("view-events-durable"),
+                    new ConsumerRebalanceListener() {
+
+                        @Override
+                        public void onPartitionsRevoked(
+                                Collection<TopicPartition> partitions) {
+                            System.out.println(
+                                    "Partitions revoked: " + partitions);
+                        }
+
+                        @Override
+                        public void onPartitionsAssigned(
+                                Collection<TopicPartition> partitions) {
+
+                            Map<TopicPartition, Long> beginningOffsets = consumer.beginningOffsets(partitions);
+
+                            Map<TopicPartition, Long> endOffsets = consumer.endOffsets(partitions);
+
+                            for (TopicPartition partition : partitions) {
+
+                                try {
+                                    long checkpoint = offsetRepository.initializeAndGet(
+                                            "durable-view-service",
+                                            partition,
+                                            beginningOffsets.get(partition));
+
+                                    if (checkpoint < beginningOffsets.get(partition)
+                                            || checkpoint > endOffsets.get(partition)) {
+                                        throw new IllegalStateException(
+                                                "Checkpoint outside available range");
+                                    }
+
+                                    consumer.seek(partition, checkpoint);
+
+                                    System.out.printf(
+                                            "[RECOVERY] %s -> offset %d%n",
+                                            partition,
+                                            checkpoint);
+
+                                } catch (Exception e) {
+
+                                    throw new IllegalStateException(
+                                            "Checkpoint recovery failed", e);
+                                }
+                            }
+                        }
+                    });
             while (true) {
                 // System.out.println("Listening to the events...");
 

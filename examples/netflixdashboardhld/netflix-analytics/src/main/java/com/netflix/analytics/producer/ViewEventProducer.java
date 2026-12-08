@@ -9,7 +9,7 @@ import java.util.UUID;
 
 public class ViewEventProducer {
 
-    private static final String TOPIC = "view-events-buffered";
+    private static final String TOPIC = "view-events-durable";
 
     public static void main(String[] args) throws Exception {
 
@@ -47,7 +47,7 @@ public class ViewEventProducer {
                 ViewEvent event = new ViewEvent(
                         UUID.randomUUID().toString(),
                         "user_" + (i % 1000),
-                        "buffered_movie_" + (i % 10),
+                        "durable_movie_" + (i % 10),
                         "IN",
                         timestamp
                 );
