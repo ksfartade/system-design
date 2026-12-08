@@ -1,1 +1,6 @@
 com/netflix/analytics/App.class
+com/netflix/analytics/DatabaseTest.class
+com/netflix/analytics/ViewCountTest.class
+com/netflix/analytics/config/DatabaseConfig.class
+com/netflix/analytics/repository/ViewCountRepository.class
+com/netflix/analytics/ConcurrentUpdateTest.class

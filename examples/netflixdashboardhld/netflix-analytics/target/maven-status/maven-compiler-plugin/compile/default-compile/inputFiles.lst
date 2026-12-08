@@ -1,1 +1,14 @@
 /Users/ft/Desktop/Test Projects/System Design/system-design/examples/netflixdashboardhld/netflix-analytics/src/main/java/com/netflix/analytics/App.java
+/Users/ft/Desktop/Test Projects/System Design/system-design/examples/netflixdashboardhld/netflix-analytics/src/main/java/com/netflix/analytics/ConcurrentUpdateTest.java
+/Users/ft/Desktop/Test Projects/System Design/system-design/examples/netflixdashboardhld/netflix-analytics/src/main/java/com/netflix/analytics/DatabaseTest.java
+/Users/ft/Desktop/Test Projects/System Design/system-design/examples/netflixdashboardhld/netflix-analytics/src/main/java/com/netflix/analytics/ViewCountTest.java
+/Users/ft/Desktop/Test Projects/System Design/system-design/examples/netflixdashboardhld/netflix-analytics/src/main/java/com/netflix/analytics/aggregation/ViewCountBuffer.java
+/Users/ft/Desktop/Test Projects/System Design/system-design/examples/netflixdashboardhld/netflix-analytics/src/main/java/com/netflix/analytics/config/DatabaseConfig.java
+/Users/ft/Desktop/Test Projects/System Design/system-design/examples/netflixdashboardhld/netflix-analytics/src/main/java/com/netflix/analytics/consumer/BufferedViewEventConsumer.java
+/Users/ft/Desktop/Test Projects/System Design/system-design/examples/netflixdashboardhld/netflix-analytics/src/main/java/com/netflix/analytics/consumer/ViewEventConsumer.java
+/Users/ft/Desktop/Test Projects/System Design/system-design/examples/netflixdashboardhld/netflix-analytics/src/main/java/com/netflix/analytics/model/AggregationKey.java
+/Users/ft/Desktop/Test Projects/System Design/system-design/examples/netflixdashboardhld/netflix-analytics/src/main/java/com/netflix/analytics/model/FlushBatch.java
+/Users/ft/Desktop/Test Projects/System Design/system-design/examples/netflixdashboardhld/netflix-analytics/src/main/java/com/netflix/analytics/model/ViewEvent.java
+/Users/ft/Desktop/Test Projects/System Design/system-design/examples/netflixdashboardhld/netflix-analytics/src/main/java/com/netflix/analytics/producer/ViewEventProducer.java
+/Users/ft/Desktop/Test Projects/System Design/system-design/examples/netflixdashboardhld/netflix-analytics/src/main/java/com/netflix/analytics/repository/ViewCountRepository.java
+/Users/ft/Desktop/Test Projects/System Design/system-design/examples/netflixdashboardhld/netflix-analytics/src/main/java/com/netflix/analytics/worker/FlushWorker.java

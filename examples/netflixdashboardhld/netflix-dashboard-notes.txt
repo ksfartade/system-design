@@ -32,8 +32,119 @@ CREATE TABLE view_metrics (
 -- download dependencies
 mvn clean compile
 
-
+-- test database 
 export DB_PASSWORD='postgres'
-
 export DB_URL='jdbc:postgresql://localhost:15432/netflix_analytics'
+mvn -q compile exec:java -Dexec.mainClass="com.netflix.analytics.DatabaseTest"
+
+
+
+-- reset the test data before concurrency test: 
+DELETE FROM view_metrics
+WHERE content_id = 'movie_concurrency';
+
+-- Run concurrencty test file: 
+mvn -q compile exec:java -Dexec.mainClass="com.netflix.analytics.ConcurrentUpdateTest"
+
+-- verify the result:
+SELECT content_id, view_count
+FROM view_metrics
+WHERE content_id = 'movie_concurrency';
+
+INSERT INTO view_metrics (
+    content_id,
+    country,
+    hour_bucket,
+    partition_id,
+    view_count
+)
+VALUES (
+    'movie_concurrency',
+    'IN',
+    '2026-12-07 10:00:00+00',
+    0,
+    0
+);
+
+
+
+Phase 2 — Kafka producer and consumer integration
+kafka-topics \
+  --bootstrap-server localhost:9092 \
+  --create \
+  --if-not-exists \
+  --topic view-events \
+  --partitions 6 \
+  --replication-factor 1
+
+kafka-topics \
+  --bootstrap-server localhost:9092 \
+  --describe \
+  --topic view-events
+
+
+Run ViewEventConsumer.java first, and then run ViewEventProducer.java.
+mvn -q compile exec:java -Dexec.mainClass="com.netflix.analytics.consumer.ViewEventConsumer"
+mvn -q compile exec:java -Dexec.mainClass="com.netflix.analytics.producer.ViewEventProducer"
+
+
+-- track consumer lag
+kafka-consumer-groups \
+  --bootstrap-server localhost:9092 \
+  --describe \
+  --group view-count-service
+
+  
+  -- verify the consumed message updaet in DB_PASSWORD
+SELECT content_id,
+    SUM(view_count) AS total_views
+FROM view_metrics
+WHERE content_id LIKE 'kafka_movie_%'
+GROUP BY content_id
+ORDER BY content_id;
+
+
+IMP part
+Phase 3 — In-memory aggregation and periodic flushing
+
+
+start the buffered consumer:: 
+mvn -q compile exec:java -Dexec.mainClass="com.netflix.analytics.consumer.BufferedViewEventConsumer"
+
+
+
+kafka-topics \
+  --bootstrap-server localhost:9092 \
+  --create \
+  --if-not-exists \
+  --topic view-events-buffered \
+  --partitions 6 \
+  --replication-factor 1
+
+
+SELECT
+    content_id,
+    SUM(view_count) AS total_views
+FROM view_metrics
+WHERE content_id LIKE 'buffered_movie_%'
+GROUP BY content_id
+ORDER BY content_id;
+
+
+
+Phase 4 — Durable offset checkpoints and crash recovery
+-- create checkpoint table.
+CREATE TABLE consumer_checkpoints (
+    consumer_group VARCHAR(100) NOT NULL,
+    topic VARCHAR(100) NOT NULL,
+    partition_id INTEGER NOT NULL,
+    next_offset BIGINT NOT NULL,
+    updated_at TIMESTAMPTZ DEFAULT NOW(),
+
+    PRIMARY KEY (
+        consumer_group,
+        topic,
+        partition_id
+    )
+);
 
