@@ -13,13 +13,11 @@ public class FlushWorker implements Runnable {
     private final ViewCountBuffer buffer;
     private final ViewCountRepository repository;
 
-    private final BlockingQueue<FlushBatch>
-            completedBatches;
+    private final BlockingQueue<FlushBatch> completedBatches;
 
     private final AtomicReference<Throwable> fatalError;
 
-    private final AtomicBoolean failOnce =
-            new AtomicBoolean(false);
+    private final AtomicBoolean failOnce = new AtomicBoolean(false);
 
     // Accessed only by the flush worker thread
     private FlushBatch pendingBatch;
@@ -28,8 +26,7 @@ public class FlushWorker implements Runnable {
             ViewCountBuffer buffer,
             ViewCountRepository repository,
             BlockingQueue<FlushBatch> completedBatches,
-            AtomicReference<Throwable> fatalError
-    ) {
+            AtomicReference<Throwable> fatalError) {
         this.buffer = buffer;
         this.repository = repository;
         this.completedBatches = completedBatches;
@@ -60,34 +57,33 @@ public class FlushWorker implements Runnable {
             long start = System.currentTimeMillis();
 
             // repository.flushBatch(
-            //         pendingBatch,
-            //         failOnce.getAndSet(false)
+            // pendingBatch,
+            // failOnce.getAndSet(false)
             // );
 
-            repository.flushDurably(
-                pendingBatch,
-                "durable-view-service",
-                failOnce.getAndSet(false)
-            );
-
+            // repository.flushDurably(
+            // pendingBatch,
+            // "durable-view-service",
+            // failOnce.getAndSet(false)
+            // );
+            repository.flushPartially(
+                    pendingBatch,
+                    "partial-view-service");
+                    
             System.out.printf(
                     "[FLUSH SUCCESS] events=%d, rows=%d, time=%dms%n",
                     pendingBatch.eventCount(),
                     pendingBatch.counters().size(),
-                    System.currentTimeMillis() - start
-            );
+                    System.currentTimeMillis() - start);
 
             completedBatches.add(pendingBatch);
 
             pendingBatch = null;
 
-        } catch (
-                ViewCountRepository.RetryableFlushException e
-        ) {
+        } catch (ViewCountRepository.RetryableFlushException e) {
 
             System.err.println(
-                    "[FLUSH FAILED] Retaining batch for retry"
-            );
+                    "[FLUSH FAILED] Retaining batch for retry");
 
         } catch (Exception e) {
 

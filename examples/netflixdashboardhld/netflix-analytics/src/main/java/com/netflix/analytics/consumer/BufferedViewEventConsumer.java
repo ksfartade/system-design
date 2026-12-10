@@ -27,7 +27,7 @@ public class BufferedViewEventConsumer {
 
         props.put("bootstrap.servers", "localhost:9092");
         // props.put("group.id", "buffered-view-service");
-        props.put("group.id", "durable-view-service");
+        props.put("group.id", "partial-view-service");
         props.put("auto.offset.reset", "none");
         props.put("enable.auto.commit", false);
         // props.put("auto.offset.reset", "earliest");
@@ -71,7 +71,7 @@ public class BufferedViewEventConsumer {
             OffsetRepository offsetRepository = new OffsetRepository();
 
             System.out.println("BUffered event consumer started....");
-            consumer.subscribe(List.of("view-events-durable"),
+            consumer.subscribe(List.of("view-events-partial"),
                     new ConsumerRebalanceListener() {
 
                         @Override
@@ -93,7 +93,7 @@ public class BufferedViewEventConsumer {
 
                                 try {
                                     long checkpoint = offsetRepository.initializeAndGet(
-                                            "durable-view-service",
+                                            "partial-view-service",
                                             partition,
                                             beginningOffsets.get(partition));
 

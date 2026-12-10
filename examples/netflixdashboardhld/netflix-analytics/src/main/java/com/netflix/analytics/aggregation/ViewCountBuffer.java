@@ -4,13 +4,18 @@ import com.netflix.analytics.model.AggregationKey;
 import com.netflix.analytics.model.FlushBatch;
 import org.apache.kafka.common.TopicPartition;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class ViewCountBuffer {
 
     private Map<AggregationKey, Long> counters =
             new HashMap<>();
+            
+    private Map<AggregationKey, List<Long>> eventOffsets =
+        new HashMap<>();
 
     private Map<TopicPartition, Long> nextOffsets =
             new HashMap<>();
@@ -26,6 +31,12 @@ public class ViewCountBuffer {
             long offset
     ) {
         counters.merge(key, 1L, Long::sum);
+        eventOffsets
+        .computeIfAbsent(
+                key,
+                k -> new ArrayList<>()
+        )
+        .add(offset);
 
         nextOffsets.merge(
                 partition,
@@ -46,6 +57,7 @@ public class ViewCountBuffer {
 
         FlushBatch batch = new FlushBatch(
                 counters,
+                eventOffsets,
                 firstOffsets,
                 nextOffsets,
                 eventCount
@@ -53,6 +65,7 @@ public class ViewCountBuffer {
 
         // Swap references  
         counters = new HashMap<>();
+        eventOffsets = new HashMap<>();
         firstOffsets = new HashMap<>();
         nextOffsets = new HashMap<>();
         eventCount = 0;

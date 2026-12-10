@@ -75,19 +75,18 @@ public class ViewCountRepository {
         }
     }
 
-
     private void crashAt(String point) {
 
         if (point.equals(
                 System.getProperty("crash.point"))) {
-    
+
             System.out.println(
-                    "[SIMULATED CRASH] " + point
-            );
-    
+                    "[SIMULATED CRASH] " + point);
+
             Runtime.getRuntime().halt(1);
         }
     }
+
     private void executeDurableTransaction(
             FlushBatch batch,
             String consumerGroup,
@@ -268,6 +267,168 @@ public class ViewCountRepository {
             throw new RetryableFlushException(e);
         }
     }
+
+    private long getLastProcessedOffset(
+            Connection connection,
+            AggregationKey key) throws SQLException {
+
+        String sql = """
+                SELECT last_processed_offset
+                FROM view_metrics
+                WHERE content_id = ?
+                  AND country = ?
+                  AND hour_bucket = ?
+                  AND partition_id = ?
+                """;
+
+        try (PreparedStatement stmt = connection.prepareStatement(sql)) {
+
+            stmt.setString(1, key.contentId());
+            stmt.setString(2, key.country());
+            stmt.setObject(3, key.hourBucket());
+            stmt.setInt(4, key.partitionId());
+
+            try (ResultSet rs = stmt.executeQuery()) {
+                return rs.next() ? rs.getLong(1) : -1;
+            }
+        }
+    }
+
+    public void applyMetricWithCAS(
+            AggregationKey key,
+            List<Long> offsets) throws SQLException {
+
+        try (Connection connection = DatabaseConfig.getConnection()) {
+
+            for (int attempt = 0; attempt < 10; attempt++) {
+
+                long previousOffset = getLastProcessedOffset(
+                        connection, key);
+
+                long increment = 0;
+                long maxOffset = previousOffset;
+
+                for (long offset : offsets) {
+
+                    if (offset > previousOffset) {
+
+                        increment++;
+
+                        maxOffset = Math.max(
+                                maxOffset, offset);
+                    }
+                }
+
+                if (increment == 0) {
+
+                    System.out.println(
+                            "[ALREADY PROCESSED] " + key);
+
+                    return;
+                }
+
+                try (PreparedStatement stmt = connection.prepareStatement(
+                        CAS_UPSERT_SQL)) {
+
+                    stmt.setString(1, key.contentId());
+                    stmt.setString(2, key.country());
+                    stmt.setObject(3, key.hourBucket());
+                    stmt.setInt(4, key.partitionId());
+
+                    stmt.setLong(5, increment);
+                    stmt.setLong(6, maxOffset);
+                    stmt.setLong(7, previousOffset);
+
+                    int updatedRows = stmt.executeUpdate();
+
+                    if (updatedRows == 1) {
+                        return;
+                    }
+
+                    System.out.println(
+                            "[CAS CONFLICT] Retrying " + key);
+                }
+            }
+
+            throw new SQLException(
+                    "CAS retry limit exceeded");
+        }
+    }
+
+    public void flushPartially(
+            FlushBatch batch,
+            String consumerGroup) throws SQLException {
+
+        try {
+
+            int processedRows = 0;
+
+            for (var entry : batch.eventOffsets().entrySet()) {
+
+                applyMetricWithCAS(
+                        entry.getKey(),
+                        entry.getValue());
+
+                processedRows++;
+
+                if (processedRows == 5 &&
+                        Boolean.getBoolean("crash.partial")) {
+
+                    System.out.println(
+                            "[CRASH] Five metric rows persisted");
+
+                    Runtime.getRuntime().halt(1);
+                }
+            }
+
+            // All metric rows are now durable.
+            // Advance partition checkpoints only.
+            FlushBatch checkpointOnly = new FlushBatch(
+                    Map.of(),
+                    Map.of(),
+                    batch.firstOffsets(),
+                    batch.nextOffsets(),
+                    batch.eventCount());
+
+            flushDurably(
+                    checkpointOnly,
+                    consumerGroup,
+                    false);
+
+        } catch (SQLException e) {
+
+            throw new RetryableFlushException(e);
+        }
+    }
+
+    private static final String CAS_UPSERT_SQL = """
+                INSERT INTO view_metrics (
+                    content_id,
+                    country,
+                    hour_bucket,
+                    partition_id,
+                    view_count,
+                    last_processed_offset
+                )
+                VALUES (?, ?, ?, ?, ?, ?)
+                ON CONFLICT (
+                    content_id,
+                    country,
+                    hour_bucket,
+                    partition_id
+                )
+                DO UPDATE SET
+                    view_count =
+                        view_metrics.view_count
+                        + EXCLUDED.view_count,
+
+                    last_processed_offset =
+                        EXCLUDED.last_processed_offset,
+
+                    updated_at = NOW()
+
+                WHERE view_metrics.last_processed_offset = ?
+            """;
 
     private static final String UPSERT_SQL = """
             INSERT INTO view_metrics (

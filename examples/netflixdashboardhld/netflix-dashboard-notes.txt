@@ -180,10 +180,31 @@ mvn -q compile exec:java \
 
 
 
-
-
+Phase 5 — Partial batch failures and optimistic locking
+-- we will do the per row(movie) level idempotency track rather than per partition.
+lets add one column in view count to track partition offset for each movie.
 ALTER TABLE view_metrics
 ADD COLUMN last_processed_offset BIGINT
 NOT NULL DEFAULT -1;
 
+mvn -q compile exec:java \
+  -Dexec.mainClass="com.netflix.analytics.consumer.BufferedViewEventConsumer" \
+    -Dcrash.partial=true
 
+
+SELECT
+    content_id,
+    partition_id,
+    view_count,
+    last_processed_offset
+FROM view_metrics
+WHERE content_id LIKE 'partial_movie_%'
+ORDER BY content_id, partition_id;
+
+SELECT SUM(view_count)
+FROM view_metrics
+WHERE content_id LIKE 'partial_movie_%';
+
+
+SELECT SUM(next_offset) FROM consumer_checkpoints
+WHERE consumer_group = 'partial-view-service';
