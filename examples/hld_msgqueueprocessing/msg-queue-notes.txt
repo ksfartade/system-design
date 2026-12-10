@@ -1,0 +1,44 @@
+
+
+
+Step 1:: Basic setup of kafka and verify configurations. 
+-- to check kafka broker default properties.
+cat /opt/homebrew/etc/kafka/server.properties
+
+verify kafka and producer setup:: 
+kafka-topics \
+  --create \
+  --bootstrap-server localhost:9092 \
+  --topic classifier-output \
+  --partitions 3 \
+  --replication-factor 1
+
+
+create maven project
+mvn archetype:generate \
+  -DgroupId=com.example \
+  -DartifactId=kafka-classifier-lab \
+  -DarchetypeArtifactId=maven-archetype-quickstart \
+  -DarchetypeVersion=1.4 \
+  -DinteractiveMode=false
+
+
+
+Step 2 — Simulate failure without Kafka transactions
+-- run consumer/worker
+mvn -q compile exec:java \
+  -Dexec.mainClass="com.example.classifier.worker.NonTransactionalWorker" 
+    
+-- run produer.
+mvn -q compile exec:java \
+  -Dexec.mainClass="com.example.classifier.producer.EventProducer" 
+
+    
+
+Step 3 — Implement Kafka transactions
+kafka-topics \
+  --create \
+  --bootstrap-server localhost:9092 \
+  --topic classifier-txn-output \
+  --partitions 3 \
+  --replication-factor 1
