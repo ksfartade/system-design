@@ -57,13 +57,24 @@ mvn -q compile exec:java \
   -Dexec.mainClass="com.example.classifier.worker.BatchTransactionalWorker" \
   -Dexec.args="1"
 
-
-
 -- Batch transaction failure and recovery:: 
 
 mvn -q compile exec:java \
   -Dexec.mainClass="com.example.classifier.worker.BatchFailureWorker" \
   -Dexec.args="ABORT_SEEK"
+
+
+
+Step 9 — Parallel Kafka processing with ExecutorService
+mvn -q compile exec:java \
+  -Dexec.mainClass="com.example.classifier.worker.ParallelTransactionalWorker" \
+  -Dexec.args="1"
+
+
+
+
+
+
 
 
 Step 3 — Implement Kafka transactions
