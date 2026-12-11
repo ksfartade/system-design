@@ -15,4 +15,8 @@ public class KafkaConfig {
         public static final String TXN_OUTPUT_TOPIC = "classifier-txn-output";
 
         public static final String TXN_GROUP_ID = "classifier-txn-group";
+
+        public static final String BENCHMARK_INPUT_TOPIC = "classifier-benchmark-input";
+
+        public static final String BENCHMARK_OUTPUT_TOPIC = "classifier-benchmark-output";
 }

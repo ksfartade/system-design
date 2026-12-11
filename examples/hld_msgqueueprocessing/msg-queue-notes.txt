@@ -47,6 +47,17 @@ mvn -q compile exec:java \
   -Dexec.args="worker-1"
 
 
+---- Step7:: batch processing and commit strategy:: 
+-- mvn -q compile exec:java \
+  -Dexec.mainClass="com.example.classifier.producer.BenchmarkEventProducer" 
+
+
+-run the batch worker with different batch size:: 
+mvn -q compile exec:java \
+  -Dexec.mainClass="com.example.classifier.worker.BatchTransactionalWorker" \
+  -Dexec.args="1"
+
+
 
 Step 3 — Implement Kafka transactions
 kafka-topics \
@@ -108,4 +119,19 @@ kafka-topics \
   --partitions 1 \
   --replication-factor 1
 
+
+
+
+Step 7 — Batch transactions and throughput benchmarking
+kafka-topics \
+  --bootstrap-server localhost:9092 \
+  --create \
+  --topic classifier-benchmark-output \
+  --partitions 3 \
+  --replication-factor 1
+
+
+
+
+Step 8 — Batch transaction failure and recovery
 
