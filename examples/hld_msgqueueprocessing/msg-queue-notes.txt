@@ -59,6 +59,13 @@ mvn -q compile exec:java \
 
 
 
+-- Batch transaction failure and recovery:: 
+
+mvn -q compile exec:java \
+  -Dexec.mainClass="com.example.classifier.worker.BatchFailureWorker" \
+  -Dexec.args="ABORT_SEEK"
+
+
 Step 3 — Implement Kafka transactions
 kafka-topics \
   --create \
@@ -134,4 +141,5 @@ kafka-topics \
 
 
 Step 8 — Batch transaction failure and recovery
+
 
