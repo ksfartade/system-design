@@ -1,4 +1,9 @@
 /Users/ft/Desktop/Test Projects/System Design/system-design/examples/hld_msgqueueprocessing/kafka-classifier-lab/src/main/java/com/example/classifier/worker/NonTransactionalWorker.java
+/Users/ft/Desktop/Test Projects/System Design/system-design/examples/hld_msgqueueprocessing/kafka-classifier-lab/src/main/java/com/example/classifier/demo/RebalancingDemo.java
+/Users/ft/Desktop/Test Projects/System Design/system-design/examples/hld_msgqueueprocessing/kafka-classifier-lab/src/main/java/com/example/classifier/worker/TransactionalWorker.java
 /Users/ft/Desktop/Test Projects/System Design/system-design/examples/hld_msgqueueprocessing/kafka-classifier-lab/src/main/java/com/example/App.java
+/Users/ft/Desktop/Test Projects/System Design/system-design/examples/hld_msgqueueprocessing/kafka-classifier-lab/src/main/java/com/example/classifier/service/ClassificationService.java
+/Users/ft/Desktop/Test Projects/System Design/system-design/examples/hld_msgqueueprocessing/kafka-classifier-lab/src/main/java/com/example/classifier/demo/ProducerFencingDemo.java
+/Users/ft/Desktop/Test Projects/System Design/system-design/examples/hld_msgqueueprocessing/kafka-classifier-lab/src/main/java/com/example/classifier/demo/ConsumerCommitDemo.java
 /Users/ft/Desktop/Test Projects/System Design/system-design/examples/hld_msgqueueprocessing/kafka-classifier-lab/src/main/java/com/example/classifier/producer/EventProducer.java
 /Users/ft/Desktop/Test Projects/System Design/system-design/examples/hld_msgqueueprocessing/kafka-classifier-lab/src/main/java/com/example/classifier/config/KafkaConfig.java

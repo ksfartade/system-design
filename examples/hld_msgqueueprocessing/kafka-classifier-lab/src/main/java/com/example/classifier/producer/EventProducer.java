@@ -25,14 +25,14 @@ public class EventProducer {
 
             for (int i = 1; i <= 5; i++) {
 
-                String eventId = "event-" + i;
+                String eventId = "read-commited-consumption-test-" + i;
                 String eventType = i % 2 == 0 ? "PAYMENT" : "ORDER";
 
                 String message = eventId + "," + eventType;
 
                 ProducerRecord<String, String> record =
                         new ProducerRecord<>(
-                                KafkaConfig.INPUT_TOPIC,
+                                KafkaConfig.TXN_INPUT_TOPIC,
                                 eventId,
                                 message
                         );

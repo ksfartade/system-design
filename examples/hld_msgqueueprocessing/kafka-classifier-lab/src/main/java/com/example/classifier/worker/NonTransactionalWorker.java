@@ -26,6 +26,8 @@ public class NonTransactionalWorker {
         consumerProps.put("value.deserializer",
                 "org.apache.kafka.common.serialization.StringDeserializer");
 
+        consumerProps.put("isolation.level", "read_committed");   // default is read_uncommitted
+
         consumerProps.put("enable.auto.commit", false);
         consumerProps.put("auto.offset.reset", "earliest");
         consumerProps.put("max.poll.records", 1);
@@ -50,7 +52,7 @@ public class NonTransactionalWorker {
                         new KafkaProducer<>(producerProps)
         ) {
 
-            consumer.subscribe(List.of(KafkaConfig.INPUT_TOPIC));
+            consumer.subscribe(List.of(KafkaConfig.TXN_OUTPUT_TOPIC));
 
             while (true) {
                 System.out.println("Consumer started...");
@@ -61,30 +63,33 @@ public class NonTransactionalWorker {
                 for (ConsumerRecord<String, String> record : records) {
 
                     System.out.println(
-                            "Consumed: " + record.value() +
+                            "Consumed Key:: " + record.key() + 
+                            "Consumed value: " + record.value() +
                             " | Partition: " + record.partition() +
                             " | Offset: " + record.offset()
                     );
 
-                    // Step 1: Classify
-                    String result = classify(record.value());
+                //     // Step 1: Classify
+                //     String result = classify(record.value());
 
-                    // Step 2: Publish to Queue B
-                    producer.send(
-                            new ProducerRecord<>(
-                                    KafkaConfig.OUTPUT_TOPIC,
-                                    record.key(),
-                                    result
-                            )
-                    ).get();
+                //     // Step 2: Publish to Queue B
+                //     producer.send(
+                //             new ProducerRecord<>(
+                //                     KafkaConfig.OUTPUT_TOPIC,
+                //                     record.key(),
+                //                     result
+                //             )
+                //     ).get();
 
-                    System.out.println("Successfully published: " + result);
+                //     System.out.println("Successfully published: " + result);
 
                     // Step 3: Simulate unexpected process crash
                     if (SIMULATE_CRASH) {
                         System.out.println("Simulating worker crash...");
                         Runtime.getRuntime().halt(1);
                     }
+
+                    Thread.sleep(1000);
 
                     // Step 4: Commit Queue A offset
                     consumer.commitSync(

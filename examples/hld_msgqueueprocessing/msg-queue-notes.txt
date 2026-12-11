@@ -27,13 +27,26 @@ mvn archetype:generate \
 Step 2 — Simulate failure without Kafka transactions
 -- run consumer/worker
 mvn -q compile exec:java \
-  -Dexec.mainClass="com.example.classifier.worker.NonTransactionalWorker" 
+  -Dexec.mainClass="com.example.classifier.worker.TransactionalWorker" 
     
 -- run produer.
 mvn -q compile exec:java \
   -Dexec.mainClass="com.example.classifier.producer.EventProducer" 
 
-    
+
+-- Producer fencing demo command: 
+mvn -q compile exec:java \
+  -Dexec.mainClass="com.example.classifier.demo.ProducerFencingDemo" \
+  -Dexec.args="worker-1"
+
+
+
+-- consumer fencing demo:: 
+mvn -q compile exec:java \
+  -Dexec.mainClass="com.example.classifier.demo.RebalancingDemo" \
+  -Dexec.args="worker-1"
+
+
 
 Step 3 — Implement Kafka transactions
 kafka-topics \
@@ -42,3 +55,57 @@ kafka-topics \
   --topic classifier-txn-output \
   --partitions 3 \
   --replication-factor 1
+
+Read transaction uncommited state messages from TopicB:
+kafka-console-consumer \
+  --bootstrap-server localhost:9092 \
+  --topic classifier-txn-output \
+  --from-beginning \
+  --isolation-level read_uncommitted \
+  --property print.offset=true
+
+Read transaction commited state messages from Topic B:: 
+kafka-console-consumer \
+  --bootstrap-server localhost:9092 \
+  --topic classifier-txn-output \
+  --from-beginning \
+  --isolation-level read_committed \
+  --property print.offset=true
+
+
+Check the transactions:
+kafka-topics \
+  --bootstrap-server localhost:9092 \
+  --list
+
+
+describe the transaction:: 
+kafka-transactions \
+  --bootstrap-server localhost:9092 \
+  describe \
+  --transactional-id classifier-worker-1
+
+
+see the transaction topic partitions of the kafka.
+kafka-topics \
+  --bootstrap-server localhost:9092 \
+  --describe \
+  --topic __transaction_state
+
+kafka-consumer-groups \
+  --bootstrap-server localhost:9092 \
+  --describe \
+  --group classifier-txn-group
+
+
+
+
+Step 5 — Kafka Producer Fencing
+kafka-topics \
+  --create \
+  --bootstrap-server localhost:9092 \
+  --topic classifier-fencing-test \
+  --partitions 1 \
+  --replication-factor 1
+
+
