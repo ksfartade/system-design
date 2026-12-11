@@ -71,6 +71,10 @@ mvn -q compile exec:java \
   -Dexec.args="1"
 
 
+Step 10 — Continuous polling, backpressure and asynchronous offset tracking
+mvn -q compile exec:java \
+  -Dexec.mainClass="com.example.classifier.worker.AsyncTransactionalWorker"
+
 
 
 
